@@ -6,19 +6,25 @@ import { TaskController } from "./interfaces/http/task.controller";
 import { UserController } from "./interfaces/http/user.controller";
 import { FirestoreUserRepository } from "./infrastructure/persistence/user.repository.impl";
 import { UserUseCase } from "./appliation/users/user.usecase";
+import { authMiddleware } from "./interfaces/http/auth.middleware";
+import {
+  createTaskValidation,
+  updateTaskValidation,
+  createUserValidation,
+  emailParamValidation,
+  validate,
+} from "./interfaces/http/validators";
 
 const app = express();
 
-// Configuración de CORS
 app.use(cors());
-
 app.use(express.json());
 
 // Repositories
 const taskRepository = new FirestoreTaskRepository();
 const userRepository = new FirestoreUserRepository();
 
-// Cases
+// Use cases
 const taskUseCase = new TaskUseCase(taskRepository);
 const userUseCase = new UserUseCase(userRepository);
 
@@ -26,15 +32,49 @@ const userUseCase = new UserUseCase(userRepository);
 const taskController = new TaskController(taskUseCase);
 const userController = new UserController(userUseCase);
 
-// Routes
-app.get("/tasks", taskController.getTasksByUserId.bind(taskController));
-app.post("/tasks", taskController.createTask.bind(taskController));
-app.put("/tasks/:id", taskController.updateTask.bind(taskController));
-app.delete("/tasks/:id", taskController.deleteTask.bind(taskController));
-app.post("/users", userController.saveUser.bind(userController));
-app.get("/users/:email", userController.findByEmail.bind(userController));
-
-// Init server
-app.listen(3000, () => {
-  console.log("Server running on port 3000");
+// Health check (sin auth)
+app.get("/", (_req, res) => {
+  res.json({ status: "ok", service: "atom-ms-challenge" });
 });
+
+// Rutas de tareas (requieren auth)
+app.get(
+  "/tasks",
+  authMiddleware,
+  taskController.getTasksByUserId.bind(taskController)
+);
+app.post(
+  "/tasks",
+  authMiddleware,
+  createTaskValidation,
+  validate,
+  taskController.createTask.bind(taskController)
+);
+app.put(
+  "/tasks/:id",
+  authMiddleware,
+  updateTaskValidation,
+  validate,
+  taskController.updateTask.bind(taskController)
+);
+app.delete(
+  "/tasks/:id",
+  authMiddleware,
+  taskController.deleteTask.bind(taskController)
+);
+
+// Rutas de usuarios
+app.post(
+  "/users",
+  createUserValidation,
+  validate,
+  userController.saveUser.bind(userController)
+);
+app.get(
+  "/users/:email",
+  emailParamValidation,
+  validate,
+  userController.findByEmail.bind(userController)
+);
+
+export default app;

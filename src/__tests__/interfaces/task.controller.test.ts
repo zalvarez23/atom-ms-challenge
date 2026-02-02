@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { TaskController } from "../../interfaces/http/task.controller";
+import { AuthRequest, TaskController } from "../../interfaces/http/task.controller";
 import { TaskUseCase } from "../../appliation/task/task.usecase";
 import { Task } from "../../domain/tasks/task.entity";
 
@@ -27,17 +27,17 @@ describe("TaskController", () => {
   });
 
   describe("getTasksByUserId", () => {
-    it("should return tasks from authorization header", async () => {
+    it("should return tasks from userId (set by auth middleware)", async () => {
       const mockTasks = [
         new Task("1", "Task 1", "Desc 1", "user-1"),
       ];
       mockTaskUseCase.getTasksByUserId.mockResolvedValue(mockTasks);
       mockRequest = {
-        headers: { authorization: "user-123" },
-      };
+        userId: "user-123",
+      } as AuthRequest;
 
       await taskController.getTasksByUserId(
-        mockRequest as Request,
+        mockRequest as AuthRequest,
         mockResponse as Response
       );
 
@@ -50,11 +50,11 @@ describe("TaskController", () => {
     it("should create task and return 201", async () => {
       mockRequest = {
         body: { title: "New Task", description: "Desc" },
-        headers: { authorization: "user-123" },
-      };
+        userId: "user-123",
+      } as AuthRequest;
 
       await taskController.createTask(
-        mockRequest as Request,
+        mockRequest as AuthRequest,
         mockResponse as Response
       );
 
@@ -74,7 +74,8 @@ describe("TaskController", () => {
   describe("updateTask", () => {
     it("should update task and return 200", async () => {
       mockRequest = {
-        body: { id: "1", title: "Updated", description: "Updated", completed: true },
+        params: { id: "1" },
+        body: { title: "Updated", description: "Updated", completed: true },
       };
 
       await taskController.updateTask(

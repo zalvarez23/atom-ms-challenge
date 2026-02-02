@@ -1,20 +1,24 @@
 import { Request, Response } from "express";
 import { TaskUseCase } from "../../appliation/task/task.usecase";
 
+export interface AuthRequest extends Request {
+  userId?: string;
+}
+
 export class TaskController {
   constructor(private taskUseCase: TaskUseCase) {}
 
-  async getTasksByUserId(req: Request, res: Response) {
-    const { authorization: userId } = req.headers;
-    const tasks = await this.taskUseCase.getTasksByUserId(userId || "");
+  async getTasksByUserId(req: AuthRequest, res: Response) {
+    const userId = req.userId || "";
+    const tasks = await this.taskUseCase.getTasksByUserId(userId);
     res.json(tasks);
   }
 
-  async createTask(req: Request, res: Response) {
+  async createTask(req: AuthRequest, res: Response) {
     const { title, description } = req.body;
-    const { authorization: userId } = req.headers;
+    const userId = req.userId || "";
 
-    await this.taskUseCase.createTask(title, description, userId || "");
+    await this.taskUseCase.createTask(title, description, userId);
     res.status(201).send({
       status: "success",
       message: "Task created successfully",
@@ -22,7 +26,8 @@ export class TaskController {
   }
 
   async updateTask(req: Request, res: Response) {
-    await this.taskUseCase.updateTask({ ...req.body });
+    const { id } = req.params;
+    await this.taskUseCase.updateTask({ id, ...req.body });
     res.status(200).send({
       status: "success",
       message: "Task updated successfully",
