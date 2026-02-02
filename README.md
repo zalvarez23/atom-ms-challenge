@@ -12,7 +12,7 @@ Este proyecto es una aplicación para gestionar tus tareas personales. Permite a
 
 ## Requisitos
 
-- Node.js (versión v18.20.4)
+- Node.js v20 o superior
 - npm (versión 10.7.0) preferible
 
 ## Tecnologías
@@ -39,13 +39,17 @@ El servidor corre en http://localhost:3000
 
 ## Despliegue en Firebase Cloud Functions
 
+**Requisito:** Plan Blaze (pago) en Firebase para Cloud Functions.
+
 1. Instala Firebase CLI: `npm install -g firebase-tools`
 2. Inicia sesión: `firebase login`
 3. Vincula tu proyecto: `firebase use <tu-project-id>`
-4. Despliega: `firebase deploy --only functions`
+4. Compila y despliega: `npm run build && firebase deploy --only functions`
 
 La API quedará disponible en:
 `https://<region>-<project-id>.cloudfunctions.net/api`
+
+**Nota:** La cuenta de servicio `firebase-adminsdk` debe tener el rol "Consumidor de Service Usage" en IAM para crear usuarios y tokens.
 
 ## Endpoints
 
@@ -60,6 +64,8 @@ La API quedará disponible en:
 | GET | /users/:email | No | Buscar usuario por email |
 
 **Autenticación:** Envía el header `Authorization: Bearer <firebase-id-token>` en las rutas protegidas.
+
+**Flujo:** Las rutas `/users` devuelven un `customToken`. El cliente debe intercambiarlo por un ID token con `signInWithCustomToken()` y enviar ese ID token en el header Bearer.
 
 ## Tests
 

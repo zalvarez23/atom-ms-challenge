@@ -3,6 +3,13 @@ import { UserController } from "../../interfaces/http/user.controller";
 import { UserUseCase } from "../../appliation/users/user.usecase";
 import { User } from "../../domain/users/user.entity";
 
+jest.mock("../../infrastructure/persistence/firestore", () => ({
+  auth: {
+    createCustomToken: jest.fn().mockResolvedValue("mock-custom-token"),
+  },
+  firestore: {},
+}));
+
 describe("UserController", () => {
   let userController: UserController;
   let mockUserUseCase: jest.Mocked<UserUseCase>;
@@ -38,7 +45,13 @@ describe("UserController", () => {
 
       expect(mockUserUseCase.createUser).toHaveBeenCalledWith("test@example.com");
       expect(mockResponse.status).toHaveBeenCalledWith(201);
-      expect(mockResponse.json).toHaveBeenCalledWith(mockUser);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "user-123",
+          email: "test@example.com",
+          customToken: "mock-custom-token",
+        })
+      );
     });
   });
 
@@ -57,7 +70,13 @@ describe("UserController", () => {
 
       expect(mockUserUseCase.findByEmail).toHaveBeenCalledWith("test@example.com");
       expect(mockResponse.status).toHaveBeenCalledWith(200);
-      expect(mockResponse.json).toHaveBeenCalledWith(mockUser);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "user-123",
+          email: "test@example.com",
+          customToken: "mock-custom-token",
+        })
+      );
     });
 
     it("should return 404 when user not found", async () => {
